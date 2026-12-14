@@ -1,0 +1,22 @@
+{
+  "name": "orbit-split",
+  "version": "1.0.0",
+  "description": "Split one Stellar payment across a whole creator team in a single transaction.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node tests/split.test.mjs",
+    "demo": "node scripts/demo-testnet.mjs",
+    "start": "npx --yes serve . -l 4173"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "type": "module"
+}

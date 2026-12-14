@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrbitSplit — split one Stellar payment across your whole team</title>
+<meta name="description" content="OrbitSplit pays editors, designers and co-hosts their exact share of one Stellar payment in a single atomic transaction, with a verifiable receipt.">
+<style>
+  :root{--bg:#070b18;--panel:#0e1530;--panel2:#121c42;--text:#eef2ff;--muted:#9aa8d6;--accent:#7c5cff;--accent2:#2dd4bf;--bad:#fb7185;--ok:#34d399;--border:#24306b}
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1100px 550px at 80% -10%,#2a1e6e 0,transparent 60%),radial-gradient(800px 450px at -10% 20%,#083f3a 0,transparent 55%),var(--bg);color:var(--text)}
+  header{max-width:1180px;margin:0 auto;padding:42px 22px 8px}
+  .badge{display:inline-block;padding:5px 12px;border:1px solid var(--border);border-radius:999px;color:var(--accent2);font-size:13px;letter-spacing:.04em}
+  h1{font-size:clamp(34px,5.4vw,58px);line-height:1.04;margin:16px 0 12px}
+  h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);font-size:18px;max-width:760px;line-height:1.55}
+  main{max-width:1180px;margin:0 auto;padding:22px;display:grid;grid-template-columns:1.25fr .9fr;gap:20px}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--border);border-radius:18px;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+  h2{margin:0 0 6px;font-size:20px}.hint{color:var(--muted);font-size:14px;line-height:1.5}
+  label{font-size:13px;color:var(--muted);display:block;margin:14px 0 6px}
+  input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:#0a1026;color:var(--text);font-size:15px}
+  input:focus{outline:2px solid var(--accent);border-color:transparent}
+  .row{display:grid;grid-template-columns:1.1fr 2fr .65fr auto;gap:8px;margin-top:8px;align-items:center}
+  @media(max-width:640px){.row{grid-template-columns:1fr 1fr}.row .addr{grid-column:1/-1}}
+  button{cursor:pointer;border:0;border-radius:11px;padding:12px 18px;font-size:15px;font-weight:600}
+  .primary{background:linear-gradient(90deg,var(--accent),#5b8cff);color:#fff;width:100%;margin-top:16px}
+  .primary:disabled{opacity:.45;cursor:not-allowed}
+  .ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+  .small{padding:8px 12px;font-size:13px}
+  .errors{color:var(--bad);font-size:14px;margin-top:12px;white-space:pre-line}
+  .ok{color:var(--ok)} table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+  td,th{padding:9px 6px;border-bottom:1px solid var(--border);text-align:left}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .bar{height:10px;border-radius:99px;background:#0a1026;overflow:hidden;display:flex;margin-top:14px}
+  .bar div{height:100%}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-all}
+  a{color:var(--accent2)} .pill{display:inline-block;background:#0a1026;border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:12.5px;margin:3px 3px 0 0;color:var(--muted)}
+  footer{max-width:1180px;margin:0 auto;padding:8px 22px 44px;color:var(--muted);font-size:14px;line-height:1.6}
+  .stat{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:14.5px}
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">STELLAR TESTNET · LIVE DEMO</span>
+  <h1>One payment in.<br><span class="grad">Everyone paid, atomically.</span></h1>
+  <p class="sub">OrbitSplit splits a creator's revenue across editors, designers and co-hosts by exact percentages — in a <strong>single Stellar transaction</strong>. Either everyone gets paid, or nobody does. Every split produces a verifiable on-chain receipt.</p>
+  <div>
+    <span class="pill">Stroop-exact math</span><span class="pill">Up to 20 recipients</span>
+    <span class="pill">Memo / invoice tag</span><span class="pill">JSON + CSV receipts</span>
+    <span class="pill">No custody, no seed phrases</span>
+  </div>
+</header>
+
+<main>
+  <section class="card" aria-label="Split planner">
+    <h2>1 · Plan the split</h2>
+    <p class="hint">Percentages must total 100%. Amounts are computed in stroops (1 XLM = 10,000,000 stroops) so the parts always sum back to your exact total.</p>
+    <label for="total">Total to split (XLM)</label>
+    <input id="total" type="number" min="0" step="any" value="120">
+    <label for="memo">Memo / invoice tag (max 28 bytes)</label>
+    <input id="memo" type="text" value="orbit-ep12-split" maxlength="40">
+    <label>Recipients</label>
+    <div id="recipients"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button class="ghost small" id="add">+ Add recipient</button>
+      <button class="ghost small" id="even">Split evenly</button>
+      <button class="ghost small" id="template">Load creator template</button>
+    </div>
+    <div class="bar" id="bar" aria-hidden="true"></div>
+    <div id="preview"></div>
+    <div class="errors" id="errors" role="alert"></div>
+  </section>
+
+  <section>
+    <div class="card" aria-label="Wallet and send">
+      <h2>2 · Fund a demo wallet &amp; send</h2>
+      <p class="hint">Creates a throwaway testnet account in your browser and funds it with Friendbot. The secret key never leaves this page and is never stored. Testnet XLM has no real value.</p>
+      <button class="primary" id="fund">Create &amp; fund demo wallet</button>
+      <div id="wallet" style="margin-top:12px"></div>
+      <button class="primary" id="send" disabled>Send split on testnet</button>
+      <div id="result" style="margin-top:12px"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="ghost small" id="dlJson" disabled>Download receipt JSON</button>
+        <button class="ghost small" id="dlCsv" disabled>Download receipt CSV</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px" aria-label="Proof">
+      <h2>Proof it runs on Stellar</h2>
+      <p class="hint">A real split already executed on testnet — 120 XLM to three recipients in one transaction:</p>
+      <div class="stat"><span>Transaction</span><a class="mono" href="https://stellar.expert/explorer/testnet/tx/29321dcf233d6f21e9445c250fef3f8bf507b7f7664688afc6e021f2eb4a1e7a" target="_blank" rel="noopener">29321dcf…a1e7a ↗</a></div>
+      <div class="stat"><span>Operations</span><strong>3 payments, 1 transaction</strong></div>
+      <div class="stat"><span>Network fee</span><strong>0.00003 XLM total</strong></div>
+      <div class="stat"><span>Settlement</span><strong>~5 seconds, final</strong></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Built for <strong>Stellar Hacks: Full Orbit</strong>. Why Stellar: multi-operation transactions make revenue splits atomic, fees are fractions of a cent, and settlement is final in seconds — exactly what creator payouts need. Source, tests and run instructions are in the repository README.
+</footer>
+
+<script type="importmap">
+{"imports":{"@stellar/stellar-sdk":"https://esm.sh/@stellar/stellar-sdk@17.5.0"}}
+</script>
+<script type="module">
+import { computeSplit, validatePlan, buildReceipt, receiptToCsv, stroopsToXlm } from "./src/split.js";
+
+const COLORS = ["#7c5cff","#2dd4bf","#f59e0b","#fb7185","#38bdf8","#a3e635","#f472b6","#facc15"];
+const TEMPLATE = [
+  { name: "Video editor", address: "GDPY7GKOGBFVRXWBY3BSDVU6OJ6LJ5JG532URJ7MC5AE5UYLPZ7N7MES", percent: 50 },
+  { name: "Thumbnail designer", address: "GD2D7NUTFJQHHJNB36ILRKQJTZ4JQSKTUDJC26OFELGFK2I4GZ77OBKX", percent: 30 },
+  { name: "Co-host", address: "GCH7GXXIF3SK265Q7YDV6HYFKMXC7KXC7EKQV4TWASZ4OLGC6HVTRAWX", percent: 20 },
+];
+let recipients = structuredClone(TEMPLATE);
+let wallet = null, lastReceipt = null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function renderRecipients() {
+  $("recipients").innerHTML = recipients.map((r, i) => `
+    <div class="row">
+      <input data-i="${i}" data-k="name" value="${esc(r.name)}" placeholder="Name" aria-label="Recipient name">
+      <input class="addr mono" data-i="${i}" data-k="address" value="${esc(r.address)}" placeholder="G…" aria-label="Stellar address">
+      <input data-i="${i}" data-k="percent" type="number" min="0" max="100" step="0.01" value="${r.percent}" aria-label="Percent">
+      <button class="ghost small" data-remove="${i}" aria-label="Remove recipient">✕</button>
+    </div>`).join("");
+  document.querySelectorAll("#recipients input").forEach((el) =>
+    el.addEventListener("input", () => {
+      recipients[+el.dataset.i][el.dataset.k] = el.dataset.k === "percent" ? Number(el.value) : el.value;
+      preview();
+    }));
+  document.querySelectorAll("[data-remove]").forEach((el) =>
+    el.addEventListener("click", () => { recipients.splice(+el.dataset.remove, 1); renderRecipients(); preview(); }));
+}
+
+function plan() {
+  return { totalXlm: $("total").value, memo: $("memo").value, recipients };
+}
+
+function preview() {
+  const p = plan();
+  const { ok, errors } = validatePlan(p);
+  $("errors").textContent = ok ? "" : errors.join("\n");
+  $("bar").innerHTML = recipients.map((r, i) =>
+    `<div style="width:${Math.max(0, Math.min(100, Number(r.percent) || 0))}%;background:${COLORS[i % COLORS.length]}"></div>`).join("");
+  if (!ok) { $("preview").innerHTML = ""; $("send").disabled = true; return; }
+  const split = computeSplit(p);
+  $("preview").innerHTML = `
+    <table><thead><tr><th>Recipient</th><th class="num">Share</th><th class="num">Receives</th></tr></thead>
+    <tbody>${split.parts.map((part, i) => `<tr>
+      <td><span style="color:${COLORS[i % COLORS.length]}">●</span> ${esc(part.name)}</td>
+      <td class="num">${part.percent}%</td><td class="num"><strong>${part.amountXlm} XLM</strong></td></tr>`).join("")}
+    </tbody></table>
+    <div class="stat"><span>Total split</span><strong>${stroopsToXlm(split.totalStroops)} XLM</strong></div>
+    <div class="stat"><span>Network fee (${split.parts.length} operations)</span><strong>${stroopsToXlm(split.feeStroops)} XLM</strong></div>
+    <div class="stat"><span>You need</span><strong>${stroopsToXlm(split.totalWithFeeStroops)} XLM</strong></div>`;
+  $("send").disabled = !wallet;
+}
+
+$("add").onclick = () => { recipients.push({ name: "", address: "", percent: 0 }); renderRecipients(); preview(); };
+$("even").onclick = () => {
+  const each = Math.floor((100 / recipients.length) * 100) / 100;
+  recipients.forEach((r, i) => r.percent = i === recipients.length - 1 ? +(100 - each * (recipients.length - 1)).toFixed(2) : each);
+  renderRecipients(); preview();
+};
+$("template").onclick = () => { recipients = structuredClone(TEMPLATE); renderRecipients(); preview(); };
+$("total").addEventListener("input", preview);
+$("memo").addEventListener("input", preview);
+
+$("fund").onclick = async () => {
+  $("fund").disabled = true; $("wallet").innerHTML = "<p class='hint'>Creating account and asking Friendbot…</p>";
+  try {
+    const sdk = await import("@stellar/stellar-sdk");
+    wallet = sdk.Keypair.random();
+    const res = await fetch(`https://friendbot.stellar.org?addr=${wallet.publicKey()}`);
+    if (!res.ok) throw new Error(`Friendbot returned ${res.status}`);
+    const horizon = new sdk.Horizon.Server("https://horizon-testnet.stellar.org");
+    const account = await horizon.loadAccount(wallet.publicKey());
+    const balance = account.balances.find((b) => b.asset_type === "native")?.balance ?? "0";
+    $("wallet").innerHTML = `<p class="ok">Demo wallet funded: <strong>${balance} testnet XLM</strong></p>
+      <p class="mono">${wallet.publicKey()}</p>`;
+    preview();
+  } catch (e) {
+    $("wallet").innerHTML = `<p class="errors">Could not fund demo wallet: ${esc(e.message)}. Check your connection and retry.</p>`;
+  } finally { $("fund").disabled = false; }
+};
+
+$("send").onclick = async () => {
+  const p = plan();
+  const split = computeSplit(p);
+  $("send").disabled = true; $("result").innerHTML = "<p class='hint'>Building and submitting one atomic transaction…</p>";
+  try {
+    const sdk = await import("@stellar/stellar-sdk");
+    const horizon = new sdk.Horizon.Server("https://horizon-testnet.stellar.org");
+    const account = await horizon.loadAccount(wallet.publicKey());
+    const builder = new sdk.TransactionBuilder(account, {
+      fee: sdk.BASE_FEE, networkPassphrase: sdk.Networks.TESTNET,
+    });
+    if (p.memo.trim()) builder.addMemo(sdk.Memo.text(p.memo.trim()));
+    for (const part of split.parts) {
+      builder.addOperation(sdk.Operation.payment({
+        destination: part.address, asset: sdk.Asset.native(), amount: part.amountXlm,
+      }));
+    }
+    const tx = builder.setTimeout(180).build();
+    tx.sign(wallet);
+    let hash;
+    try { hash = (await horizon.submitTransaction(tx)).hash; }
+    catch (err) {
+      hash = tx.hash().toString("hex");
+      let landed = false;
+      for (let i = 0; i < 12 && !landed; i++) {
+        await new Promise((r) => setTimeout(r, 5000));
+        try { landed = (await horizon.transactions().transaction(hash).call()).successful; } catch {}
+      }
+      if (!landed) throw err;
+    }
+    lastReceipt = buildReceipt({ plan: p, split, txHash: hash, sourceAddress: wallet.publicKey(), network: "testnet" });
+    $("result").innerHTML = `<p class="ok"><strong>Everyone paid in one transaction.</strong></p>
+      <p class="mono">${hash}</p>
+      <p><a href="${lastReceipt.explorerUrl}" target="_blank" rel="noopener">Verify on Stellar Expert ↗</a></p>`;
+    $("dlJson").disabled = $("dlCsv").disabled = false;
+  } catch (e) {
+    const codes = e?.response?.data?.extras?.result_codes;
+    $("result").innerHTML = `<p class="errors">Transaction failed${codes ? ": " + esc(JSON.stringify(codes)) : ": " + esc(e.message)}. Nobody was charged — that is the point of an atomic split.</p>`;
+  } finally { preview(); }
+};
+
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+$("dlJson").onclick = () => download("orbitsplit-receipt.json", JSON.stringify(lastReceipt, null, 2), "application/json");
+$("dlCsv").onclick = () => download("orbitsplit-receipt.csv", receiptToCsv(lastReceipt), "text/csv");
+
+renderRecipients(); preview();
+</script>
+</body>
+</html>
